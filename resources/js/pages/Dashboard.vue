@@ -279,6 +279,161 @@
     </div>
 </section>
 
+<!-- Today's Sales Summary -->
+<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <div class="mb-6">
+        <h2 class="text-lg font-bold text-slate-900">
+            Today's Sales Summary
+        </h2>
+        <p class="mt-1 text-sm text-slate-500">
+            Your business performance for today
+        </p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <!-- Sales Count -->
+        <div class="rounded-xl bg-blue-50 p-4">
+<div class="rounded-xl bg-blue-50 p-4">
+    <p class="text-sm font-medium text-blue-700">Sales Today</p>
+
+    <p class="mt-2 text-2xl font-bold text-blue-900">
+        {{ todaySalesCount }}
+    </p>
+
+    <p
+        class="mt-2 text-xs font-semibold"
+        :class="salesCountChange >= 0 ? 'text-emerald-700' : 'text-red-700'"
+    >
+        {{ salesCountChange >= 0 ? '↑' : '↓' }}
+        {{ Math.abs(salesCountChange).toFixed(1) }}% vs yesterday
+    </p>
+</div>
+</div>
+        <!-- Revenue -->
+       <div class="rounded-xl bg-emerald-50 p-4">
+    <p class="text-sm font-medium text-emerald-700">Revenue Today</p>
+
+    <p class="mt-2 text-2xl font-bold text-emerald-900">
+        {{ formatCurrency(todayRevenue) }}
+    </p>
+
+    <p
+        class="mt-2 text-xs font-semibold"
+        :class="revenueChange >= 0 ? 'text-emerald-700' : 'text-red-700'"
+    >
+        {{ revenueChange >= 0 ? '↑' : '↓' }}
+        {{ Math.abs(revenueChange).toFixed(1) }}% vs yesterday
+    </p>
+</div>
+
+        <!-- Average Sale -->
+        <div class="rounded-xl bg-violet-50 p-4">
+            <p class="text-sm font-medium text-violet-700">Average Sale</p>
+            <p class="mt-2 text-2xl font-bold text-violet-900">
+                {{ formatCurrency(averageSaleValue) }}
+            </p>
+        </div>
+
+        <!-- Status -->
+        <div class="rounded-xl bg-amber-50 p-4">
+            <p class="text-sm font-medium text-amber-700">Sales Activity</p>
+            <p class="mt-2 text-2xl font-bold text-amber-900">
+                {{ todaySalesCount > 0 ? 'Active' : 'No Sales' }}
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- Top Selling Products -->
+<section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <div class="mb-6 flex items-center justify-between gap-3">
+        <div>
+            <h2 class="text-lg font-bold text-slate-900">
+                Top Selling Products
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+                Best-selling products based on recorded sales
+            </p>
+        </div>
+
+        <div class="rounded-lg bg-blue-50 px-3 py-2">
+            <span class="text-xs font-semibold text-blue-700">
+                Top 5
+            </span>
+        </div>
+    </div>
+
+    <div v-if="topSellingProducts.length > 0" class="space-y-5">
+        <div
+            v-for="(product, index) in topSellingProducts"
+            :key="product.id"
+            class="flex items-center gap-3 sm:gap-4"
+        >
+            <!-- Ranking -->
+            <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold"
+                :class="index === 0
+                    ? 'bg-amber-100 text-amber-700'
+                    : 'bg-slate-100 text-slate-600'"
+            >
+                {{ index + 1 }}
+            </div>
+
+            <!-- Product details -->
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-slate-800">
+                            {{ product.name }}
+                        </p>
+
+                        <p class="mt-1 text-xs text-slate-500">
+                            SKU: {{ product.sku || 'N/A' }}
+                        </p>
+                    </div>
+
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-slate-900">
+                            {{ product.quantitySold }} sold
+                        </p>
+
+                        <p class="mt-1 text-xs font-semibold text-emerald-600">
+                            {{ formatCurrency(product.revenue) }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Sales quantity bar -->
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                        class="h-full rounded-full bg-blue-500"
+                        :style="{
+                            width: `${(product.quantitySold / Math.max(
+                                ...topSellingProducts.map(item => item.quantitySold),
+                                1
+                            )) * 100}%`
+                        }"
+                    ></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty state -->
+    <div v-else class="rounded-xl bg-slate-50 py-10 text-center">
+        <Package :size="35" class="mx-auto text-slate-300" />
+
+        <p class="mt-3 font-semibold text-slate-700">
+            No product sales yet
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Products will appear here after sales are recorded.
+        </p>
+    </div>
+</section>
+
             <!-- Recent sales and low-stock alerts -->
             <section class="grid grid-cols-1 gap-6 xl:grid-cols-3">
                 <!-- Recent sales -->
@@ -527,6 +682,64 @@ const totalRevenue = computed(() => {
     return sales.value.reduce((total, sale) => {
         return total + Number(sale.total || 0);
     }, 0);
+});
+
+const todaySales = computed(() => {
+    const today = new Date().toDateString();
+
+    return sales.value.filter(sale => {
+        return new Date(sale.created_at).toDateString() === today;
+    });
+});
+
+const yesterdaySales = computed(() => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    return sales.value.filter(sale => {
+        return new Date(sale.created_at).toDateString() === yesterday.toDateString();
+    });
+});
+
+const yesterdayRevenue = computed(() => {
+    return yesterdaySales.value.reduce((total, sale) => {
+        return total + Number(sale.total || 0);
+    }, 0);
+});
+
+const yesterdaySalesCount = computed(() => {
+    return yesterdaySales.value.length;
+});
+
+const revenueChange = computed(() => {
+    if (yesterdayRevenue.value === 0) {
+        return todayRevenue.value > 0 ? 100 : 0;
+    }
+
+    return ((todayRevenue.value - yesterdayRevenue.value) / yesterdayRevenue.value) * 100;
+});
+
+const salesCountChange = computed(() => {
+    if (yesterdaySalesCount.value === 0) {
+        return todaySalesCount.value > 0 ? 100 : 0;
+    }
+
+    return ((todaySalesCount.value - yesterdaySalesCount.value) / yesterdaySalesCount.value) * 100;
+});
+const todayRevenue = computed(() => {
+    return todaySales.value.reduce((total, sale) => {
+        return total + Number(sale.total || 0);
+    }, 0);
+});
+
+const todaySalesCount = computed(() => {
+    return todaySales.value.length;
+});
+
+const averageSaleValue = computed(() => {
+    if (todaySalesCount.value === 0) return 0;
+
+    return todayRevenue.value / todaySalesCount.value;
 });
 
 const recentSales = computed(() => {
