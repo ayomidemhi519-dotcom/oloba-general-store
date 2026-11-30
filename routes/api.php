@@ -14,11 +14,8 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/user', function (Illuminate\Http\Request $request) {
-        return $request->user();
-    });
+    Route::get('auth_user', [AuthController::class, 'getUser']);
 });
-
 // Categories
 Route::apiResource('categories', CategoryController::class);
 
@@ -39,3 +36,4 @@ Route::get('stock-movements/{stockMovement}', [StockMovementController::class, '
 Route::get('sales', [SaleController::class, 'index']);
 Route::post('sales', [SaleController::class, 'store']);
 Route::get('sales/{sale}', [SaleController::class, 'show']);
+

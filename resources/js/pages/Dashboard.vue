@@ -14,7 +14,7 @@
             </p>
 
             <h1 class="mt-2 text-xl font-bold text-slate-900 sm:text-2xl md:text-3xl">
-                Welcome back!
+                Welcome back! {{ user?.name || '' }}
             </h1>
 
             <p class="mt-2 text-xs text-slate-500 sm:text-sm">
@@ -627,6 +627,12 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import {getUserFromStorage} from '../services/user.js'
+import { storeToRefs } from 'pinia';
+
+// import user store
+
+import { useUserStore } from '../stores/user.js';
 
 import {
     Package,
@@ -645,11 +651,19 @@ const products = ref([]);
 const sales = ref([]);
 const lowStockProducts = ref([]);
 
+const userStore = useUserStore();
+
+// get the user from store
+const { user } = storeToRefs(userStore);
+
+onMounted(() => userStore.getUser())
+
 const loading = ref(true);
 const hasLoaded = ref(false);
 const error = ref('');
 const currentDateTime = ref(new Date());
 
+console.log('User from storage:', user.value);
 let clockInterval;
 
 // ==============================
